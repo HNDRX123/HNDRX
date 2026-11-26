@@ -84,7 +84,7 @@ try {
         $datos = $_POST;
     }
 
-    if ($metodo !== "GET" && $rolActual !== 'admin') {
+    if (!in_array($metodo, ["GET", "POST"], true) && $rolActual !== 'admin') {
         throw new Exception("No tienes permisos de administrador para realizar esta acción.", 403);
     }
 
@@ -107,13 +107,29 @@ try {
             responderJson(200, ["success" => true, "rol" => $rolActual, "pagos" => $stmt->fetchAll()]);
 
         case "POST":
+            $esAsociado = ($rolActual !== 'admin');
             $monto = filter_var($datos['valorCuota'] ?? $datos['monto'] ?? 0, FILTER_VALIDATE_FLOAT);
             $fecha = !empty($datos['fechaPago']) ? $datos['fechaPago'] : date('Y-m-d');
             $idPrestamoInput = filter_var($datos['idPrestamo'] ?? $datos['numeroPrestamo'] ?? null, FILTER_VALIDATE_INT) ?: null;
-            $documento = trim((string)($datos['documentoAsociado'] ?? $datos['documento'] ?? $docSesion ?? ''));
+            $documento = $esAsociado
+                ? trim((string)$docSesion)
+                : trim((string)($datos['documentoAsociado'] ?? $datos['documento'] ?? $docSesion ?? ''));
 
             if (!$monto || $monto <= 0) {
                 throw new Exception("El valor del pago debe ser mayor a 0.", 400);
+            }
+
+            if ($esAsociado && $idPrestamoInput) {
+                $verificaPrestamo = $conexion->prepare("
+                    SELECT p.idPrestamo
+                    FROM prestamos p
+                    INNER JOIN asociados a ON p.idAsociado = a.idAsociado
+                    WHERE p.idPrestamo = :id AND a.documento = :doc
+                ");
+                $verificaPrestamo->execute([':id' => $idPrestamoInput, ':doc' => $documento]);
+                if (!$verificaPrestamo->fetch()) {
+                    throw new Exception("El préstamo indicado no pertenece a tu cuenta.", 403);
+                }
             }
 
             $idPrestamo = resolverIdPrestamo($conexion, $idPrestamoInput, $documento, (float)$monto, $fecha);

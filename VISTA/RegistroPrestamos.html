@@ -81,11 +81,6 @@
     <main class="container py-4 flex-grow-1">
         <div class="row justify-content-center">
             <div class="col-lg-11 col-xl-10">
-                <div id="bannerAsociadoLectura" class="alert alert-info d-none shadow-sm mb-4" role="alert">
-                    <i class="bi bi-info-circle-fill me-2"></i>
-                    <strong>Modo Consulta (Asociado):</strong> Puedes consultar tus solicitudes y el estado de tus préstamos vigentes. Solo el administrador puede autorizar créditos, editarlos o cancelarlos.
-                </div>
-
                 <div class="card form-card shadow-sm p-4 p-md-5 bg-white rounded-3 mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
                         <div class="d-flex align-items-center gap-3">
@@ -116,12 +111,13 @@
                                     <th>Tasa Mensual</th>
                                     <th>Plazo</th>
                                     <th>Fecha</th>
+                                    <th>Estado</th>
                                     <th id="thAccionesPrestamos" class="text-center">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody id="listaPrestamos">
                                 <tr>
-                                    <td colspan="8" class="text-center text-muted py-4">Cargando registros de préstamos...</td>
+                                    <td colspan="9" class="text-center text-muted py-4">Cargando registros de préstamos...</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -133,8 +129,8 @@
                         <div class="d-flex align-items-center gap-3">
                             <i class="bi bi-wallet2 icono-seccion fs-3"></i>
                             <div>
-                                <h4 class="fw-bold text-dark m-0">Registrar Nuevo Préstamo</h4>
-                                <p class="text-muted small m-0">Crea una nueva solicitud o asignación de crédito para un asociado</p>
+                                <h4 id="tituloFormularioPrestamo" class="fw-bold text-dark m-0">Registrar Nuevo Préstamo</h4>
+                                <p id="subtituloFormularioPrestamo" class="text-muted small m-0">Crea una nueva solicitud o asignación de crédito para un asociado</p>
                             </div>
                         </div>
                         <button type="button" class="btn-close" aria-label="Cerrar" onclick="toggleFormulario()"></button>
@@ -142,7 +138,7 @@
 
                     <div id="alertaExito" class="alert alert-success alert-dismissible fade d-none" role="alert">
                         <i class="bi bi-check-circle-fill me-2"></i>
-                        <strong>¡Préstamo registrado exitosamente!</strong> El crédito ha sido guardado en la base de datos.
+                        <span id="textoAlertaExito"><strong>¡Préstamo registrado exitosamente!</strong> El crédito ha sido guardado en la base de datos.</span>
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
                     </div>
 
@@ -221,7 +217,7 @@
                             <button type="reset" class="btn btn-outline-secondary px-4">
                                 <i class="bi bi-eraser me-1"></i> Limpiar
                             </button>
-                            <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                            <button id="btnSubmitPrestamo" type="submit" class="btn btn-primary px-4 shadow-sm">
                                 <i class="bi bi-check-lg me-1"></i> Guardar Préstamo
                             </button>
                         </div>
@@ -256,9 +252,19 @@
                                         </div>
                                     </div>
 
-                                    <div class="mb-3">
-                                        <label for="editFechaPrestamo" class="form-label fw-semibold">Fecha del Préstamo <span class="text-danger">*</span></label>
-                                        <input type="date" class="form-control" id="editFechaPrestamo" required>
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-md-6">
+                                            <label for="editFechaPrestamo" class="form-label fw-semibold">Fecha del Préstamo <span class="text-danger">*</span></label>
+                                            <input type="date" class="form-control" id="editFechaPrestamo" required>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="editEstadoPrestamo" class="form-label fw-semibold">Estado <span class="text-danger">*</span></label>
+                                            <select class="form-select" id="editEstadoPrestamo" required>
+                                                <option value="Pendiente">Pendiente</option>
+                                                <option value="Aprobado">Aprobado</option>
+                                                <option value="Rechazado">Rechazado</option>
+                                            </select>
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="modal-footer">
@@ -278,6 +284,6 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../controladores/prestamos.js"></script>
+    <script src="../controladores/prestamos.js?v=2"></script>
 </body>
 </html>

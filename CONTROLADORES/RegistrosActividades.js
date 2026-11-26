@@ -65,13 +65,9 @@ function configurarAcciones() {
     if (btnToggle) btnToggle.style.display = esAdministrador ? "" : "none";
 
     const seccionForm = document.getElementById("seccionFormularioActividad");
-    const bannerAsociado = document.getElementById("bannerAsociadoLectura");
 
     if (!esAdministrador) {
         if (seccionForm) seccionForm.classList.add("d-none");
-        if (bannerAsociado) bannerAsociado.classList.remove("d-none");
-    } else if (bannerAsociado) {
-        bannerAsociado.classList.add("d-none");
     }
 }
 

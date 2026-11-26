@@ -67,13 +67,9 @@ function configurarVistaAsociados() {
     if (btnToggle) btnToggle.style.display = esAdministrador ? "" : "none";
 
     const seccionForm = document.getElementById("seccionFormularioAsociado");
-    const bannerAsociado = document.getElementById("bannerAsociadoLectura");
 
     if (!esAdministrador) {
         if (seccionForm) seccionForm.classList.add("d-none");
-        if (bannerAsociado) bannerAsociado.classList.remove("d-none");
-    } else if (bannerAsociado) {
-        bannerAsociado.classList.add("d-none");
     }
 }
 
@@ -241,6 +237,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const hoy = new Date().toISOString().split('T')[0];
     const fechaAfil = document.getElementById('fechaAfiliacion');
     if (fechaAfil) fechaAfil.value = hoy;
+
+    const formEditar = document.getElementById("formEditarAsociadoModal");
+    if (formEditar) {
+        formEditar.addEventListener("submit", guardarEdicionAsociado);
+    }
 
     const formulario = document.getElementById("formRegistroAsociados");
     if (formulario) {

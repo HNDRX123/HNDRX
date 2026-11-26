@@ -52,21 +52,20 @@ function configurarVistaPagos() {
     if (thAcciones) thAcciones.style.display = esAdministrador ? "" : "none";
 
     const btnToggle = document.getElementById("btnToggleFormulario");
-    if (btnToggle) btnToggle.style.display = esAdministrador ? "" : "none";
+    if (btnToggle) btnToggle.style.display = "";
 
-    const seccionForm = document.getElementById("seccionFormularioPago");
-    const bannerAsociado = document.getElementById("bannerAsociadoLectura");
-
-    if (!esAdministrador) {
-        if (seccionForm) seccionForm.classList.add("d-none");
-        if (bannerAsociado) bannerAsociado.classList.remove("d-none");
-    } else if (bannerAsociado) {
-        bannerAsociado.classList.add("d-none");
+    const docInput = document.getElementById("documentoAsociado");
+    if (docInput) {
+        if (!esAdministrador) {
+            docInput.value = localStorage.getItem("documento") || "";
+            docInput.readOnly = true;
+        } else {
+            docInput.readOnly = false;
+        }
     }
 }
 
 function toggleFormulario() {
-    if (!esAdministrador) return;
     const seccionForm = document.getElementById("seccionFormularioPago");
     if (!seccionForm) return;
 
@@ -281,6 +280,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 this.reset();
                 this.classList.remove("was-validated");
                 if (fechaInput) fechaInput.value = hoy;
+                if (!esAdministrador) {
+                    const docInput = document.getElementById("documentoAsociado");
+                    if (docInput) docInput.value = localStorage.getItem("documento") || "";
+                }
                 cargarPagos();
             } catch (err) {
                 alert("Error al registrar el pago: " + err.message);

@@ -10,6 +10,13 @@ function responderJson(int $status, array $payload): never {
     exit;
 }
 
+function asegurarColumnaEstado(PDO $conexion): void {
+    $stmt = $conexion->query("SHOW COLUMNS FROM prestamos LIKE 'estado'");
+    if (!$stmt->fetch()) {
+        $conexion->exec("ALTER TABLE prestamos ADD COLUMN estado VARCHAR(20) NOT NULL DEFAULT 'Aprobado'");
+    }
+}
+
 function obtenerIdAsociadoPorDocumento(PDO $conexion, string $documento): int {
     $stmt = $conexion->prepare("SELECT idAsociado FROM asociados WHERE documento = :doc");
     $stmt->execute([':doc' => $documento]);
@@ -24,6 +31,7 @@ function obtenerIdAsociadoPorDocumento(PDO $conexion, string $documento): int {
 
 try {
     $conexion = (new conexion())->conectar();
+    asegurarColumnaEstado($conexion);
 
     $rolActual = strtolower(trim((string)($_SESSION["rol"] ?? '')));
     if (empty($rolActual) && isset($_SERVER['HTTP_X_USER_ROLE'])) {
@@ -49,13 +57,13 @@ try {
         $datos = $_POST;
     }
 
-    if ($metodo !== "GET" && $rolActual !== 'admin') {
+    if (!in_array($metodo, ["GET", "POST"], true) && $rolActual !== 'admin') {
         throw new Exception("No tienes permisos de administrador para realizar esta acción.", 403);
     }
 
     switch ($metodo) {
         case "GET":
-            $sqlCampos = "SELECT p.idPrestamo, p.valorPrestamo, p.tasaInteres, p.numeroCuotas, p.fechaPrestamo,
+            $sqlCampos = "SELECT p.idPrestamo, p.valorPrestamo, p.tasaInteres, p.numeroCuotas, p.fechaPrestamo, p.estado,
                                  a.idAsociado, a.documento, a.nombres, a.apellidos, a.email
                           FROM prestamos p";
 
@@ -69,16 +77,29 @@ try {
             responderJson(200, ["success" => true, "rol" => $rolActual, "prestamos" => $stmt->fetchAll()]);
 
         case "POST":
-            $documento = trim((string)($datos['documentoAsociado'] ?? $datos['documento'] ?? $docSesion ?? ''));
+            $esSolicitudAsociado = ($rolActual !== 'admin');
+            $documento = $esSolicitudAsociado
+                ? trim((string)$docSesion)
+                : trim((string)($datos['documentoAsociado'] ?? $datos['documento'] ?? $docSesion ?? ''));
             $monto = filter_var($datos['valorPrestamo'] ?? $datos['montoSolicitado'] ?? 0, FILTER_VALIDATE_FLOAT);
-            $tasa = filter_var($datos['tasaInteres'] ?? 1.2, FILTER_VALIDATE_FLOAT);
+            $tasa = $esSolicitudAsociado ? 1.2 : filter_var($datos['tasaInteres'] ?? 1.2, FILTER_VALIDATE_FLOAT);
             $cuotas = filter_var($datos['numeroCuotas'] ?? $datos['plazoMeses'] ?? 12, FILTER_VALIDATE_INT);
             $fecha = !empty($datos['fechaPrestamo'])
                 ? $datos['fechaPrestamo']
                 : (!empty($datos['fechaSolicitud']) ? $datos['fechaSolicitud'] : date('Y-m-d'));
 
+            $estado = 'Aprobado';
+            if ($esSolicitudAsociado) {
+                $estado = 'Pendiente';
+            } elseif (!empty($datos['estado']) && in_array($datos['estado'], ['Pendiente', 'Aprobado', 'Rechazado'], true)) {
+                $estado = $datos['estado'];
+            }
+
             if (!$monto || $monto <= 0) {
                 throw new Exception("El monto del préstamo debe ser mayor a 0.", 400);
+            }
+            if ($tasa === false || $tasa < 0 || !$cuotas || $cuotas <= 0) {
+                throw new Exception("Verifique la tasa y el número de cuotas del préstamo.", 400);
             }
             if ($documento === '') {
                 throw new Exception("El documento del asociado es obligatorio.", 400);
@@ -87,20 +108,25 @@ try {
             $idAsociado = obtenerIdAsociadoPorDocumento($conexion, $documento);
 
             $stmt = $conexion->prepare("
-                INSERT INTO prestamos (valorPrestamo, tasaInteres, numeroCuotas, fechaPrestamo, idAsociado)
-                VALUES (:valor, :tasa, :cuotas, :fecha, :idAsoc)
+                INSERT INTO prestamos (valorPrestamo, tasaInteres, numeroCuotas, fechaPrestamo, estado, idAsociado)
+                VALUES (:valor, :tasa, :cuotas, :fecha, :estado, :idAsoc)
             ");
             $stmt->execute([
                 ':valor'  => $monto,
                 ':tasa'   => $tasa,
                 ':cuotas' => $cuotas,
                 ':fecha'  => $fecha,
+                ':estado' => $estado,
                 ':idAsoc' => $idAsociado
             ]);
 
+            $mensaje = $esSolicitudAsociado
+                ? "Solicitud de préstamo enviada exitosamente. Queda pendiente de aprobación."
+                : "Préstamo registrado exitosamente.";
+
             responderJson(201, [
                 "success"    => true,
-                "message"    => "Préstamo registrado exitosamente.",
+                "message"    => $mensaje,
                 "idPrestamo" => $conexion->lastInsertId()
             ]);
 
@@ -110,26 +136,72 @@ try {
                 throw new Exception("Identificador de préstamo no válido.", 400);
             }
 
+            $estadosPermitidos = ['Pendiente', 'Aprobado', 'Rechazado'];
+            if (($datos['accion'] ?? '') === 'cambiar_estado' || (isset($datos['estado']) && !isset($datos['valorPrestamo']))) {
+                $nuevoEstado = trim((string)($datos['estado'] ?? ''));
+                if (!in_array($nuevoEstado, $estadosPermitidos, true)) {
+                    throw new Exception("Estado de préstamo no válido.", 400);
+                }
+
+                $stmt = $conexion->prepare("UPDATE prestamos SET estado = :estado WHERE idPrestamo = :id");
+                $stmt->execute([
+                    ':estado' => $nuevoEstado,
+                    ':id'     => $id
+                ]);
+
+                if ($stmt->rowCount() <= 0) {
+                    $existe = $conexion->prepare("SELECT idPrestamo FROM prestamos WHERE idPrestamo = :id");
+                    $existe->execute([':id' => $id]);
+                    if (!$existe->fetch()) {
+                        throw new Exception("No se encontró el préstamo.", 404);
+                    }
+                }
+
+                $msgEstado = match ($nuevoEstado) {
+                    'Aprobado'  => "Préstamo aprobado exitosamente.",
+                    'Rechazado' => "Préstamo rechazado.",
+                    default     => "Estado del préstamo actualizado a Pendiente."
+                };
+
+                responderJson(200, ["success" => true, "message" => $msgEstado]);
+            }
+
             $monto = filter_var($datos['valorPrestamo'] ?? 0, FILTER_VALIDATE_FLOAT);
             $tasa = filter_var($datos['tasaInteres'] ?? 0, FILTER_VALIDATE_FLOAT);
             $cuotas = filter_var($datos['numeroCuotas'] ?? 0, FILTER_VALIDATE_INT);
             $fecha = $datos['fechaPrestamo'] ?? date('Y-m-d');
+            $estadoEdit = trim((string)($datos['estado'] ?? ''));
 
             if (!$monto || $monto <= 0 || $tasa === false || !$cuotas || $cuotas <= 0) {
                 throw new Exception("Verifique el monto, tasa y número de cuotas del préstamo.", 400);
             }
 
-            $conexion->prepare("
-                UPDATE prestamos
-                SET valorPrestamo = :valor, tasaInteres = :tasa, numeroCuotas = :cuotas, fechaPrestamo = :fecha
-                WHERE idPrestamo = :id
-            ")->execute([
-                ':valor'  => $monto,
-                ':tasa'   => $tasa,
-                ':cuotas' => $cuotas,
-                ':fecha'  => $fecha,
-                ':id'     => $id
-            ]);
+            if (in_array($estadoEdit, $estadosPermitidos, true)) {
+                $conexion->prepare("
+                    UPDATE prestamos
+                    SET valorPrestamo = :valor, tasaInteres = :tasa, numeroCuotas = :cuotas, fechaPrestamo = :fecha, estado = :estado
+                    WHERE idPrestamo = :id
+                ")->execute([
+                    ':valor'  => $monto,
+                    ':tasa'   => $tasa,
+                    ':cuotas' => $cuotas,
+                    ':fecha'  => $fecha,
+                    ':estado' => $estadoEdit,
+                    ':id'     => $id
+                ]);
+            } else {
+                $conexion->prepare("
+                    UPDATE prestamos
+                    SET valorPrestamo = :valor, tasaInteres = :tasa, numeroCuotas = :cuotas, fechaPrestamo = :fecha
+                    WHERE idPrestamo = :id
+                ")->execute([
+                    ':valor'  => $monto,
+                    ':tasa'   => $tasa,
+                    ':cuotas' => $cuotas,
+                    ':fecha'  => $fecha,
+                    ':id'     => $id
+                ]);
+            }
 
             responderJson(200, ["success" => true, "message" => "Préstamo actualizado exitosamente."]);
 
