@@ -85,7 +85,8 @@ try {
 
     session_regenerate_id(true);
 
-    $rol = !empty($asociado['rol']) ? strtolower($asociado['rol']) : 'asociado';
+    $rolRaw = !empty($asociado['rol']) ? strtolower(trim((string)$asociado['rol'])) : 'asociado';
+    $rol = in_array($rolRaw, ['admin', 'administrador'], true) ? 'admin' : $rolRaw;
     $nombre = trim(($asociado['nombres'] ?? '') . ' ' . ($asociado['apellidos'] ?? ''));
     $docStr = (string)($asociado['documento'] ?? '');
     $emailStr = (string)($asociado['email'] ?? $email);

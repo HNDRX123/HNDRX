@@ -153,8 +153,8 @@ async function cargarPrestamos() {
     const lista = document.getElementById("listaPrestamos");
     try {
         const resultado = await solicitarApiPrestamos("GET");
-        const rolUsuario = (resultado.rol || localStorage.getItem("rol") || "asociado").toLowerCase();
-        esAdministrador = rolUsuario === "admin";
+        const rolUsuario = (resultado.rol || localStorage.getItem("rol") || "asociado").toLowerCase().trim();
+        esAdministrador = rolUsuario === "admin" || rolUsuario === "administrador";
 
         configurarVistaPrestamos();
         prestamos = resultado.prestamos || [];
@@ -262,8 +262,8 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
-    const rol = (localStorage.getItem("rol") || "asociado").toLowerCase();
-    esAdministrador = rol === "admin";
+    const rol = (localStorage.getItem("rol") || "asociado").toLowerCase().trim();
+    esAdministrador = rol === "admin" || rol === "administrador";
     configurarVistaPrestamos();
     cargarPrestamos();
 

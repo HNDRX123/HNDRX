@@ -28,7 +28,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const badgeRolEl = document.getElementById("badgeRol");
     if (badgeRolEl) {
-        if (rol === "admin") {
+        if (rol === "admin" || rol === "administrador") {
             badgeRolEl.textContent = "Administrador";
             badgeRolEl.className = "badge bg-warning text-dark me-2";
         } else {

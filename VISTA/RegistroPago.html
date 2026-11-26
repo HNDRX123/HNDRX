@@ -29,11 +29,19 @@
             font-size: 2.75rem;
             color: var(--primary-mr);
         }
-        .text-primary, a {
+        .text-primary, a:not(.btn) {
             color: var(--primary-mr) !important;
         }
-        a:hover {
+        a:not(.btn):hover {
             color: var(--primary-hover-mr) !important;
+        }
+        .header-mr .btn-outline-light {
+            color: #ffffff !important;
+            border-color: #ffffff !important;
+        }
+        .header-mr .btn-outline-light:hover {
+            color: var(--primary-mr) !important;
+            background-color: #ffffff !important;
         }
         .btn-primary {
             background-color: var(--primary-mr) !important;

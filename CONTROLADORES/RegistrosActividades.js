@@ -142,8 +142,8 @@ function mostrarActividades() {
 async function cargarActividades() {
     try {
         const resultado = await solicitarApi("GET");
-        const rolUsuario = (resultado.rol || localStorage.getItem("rol") || "asociado").toLowerCase();
-        esAdministrador = rolUsuario === "admin";
+        const rolUsuario = (resultado.rol || localStorage.getItem("rol") || "asociado").toLowerCase().trim();
+        esAdministrador = rolUsuario === "admin" || rolUsuario === "administrador";
         configurarAcciones();
         actividades = resultado.actividades || [];
         mostrarActividades();

@@ -18,9 +18,12 @@ function clavePorDefecto(string $documento): string {
 try {
     $conexion = (new conexion())->conectar();
 
-    $rolActual = strtolower($_SESSION["rol"] ?? '');
+    $rolActual = strtolower(trim((string)($_SESSION["rol"] ?? '')));
     if (empty($rolActual) && isset($_SERVER['HTTP_X_USER_ROLE'])) {
-        $rolActual = strtolower($_SERVER['HTTP_X_USER_ROLE']);
+        $rolActual = strtolower(trim((string)$_SERVER['HTTP_X_USER_ROLE']));
+    }
+    if ($rolActual === 'administrador') {
+        $rolActual = 'admin';
     }
 
     if (empty($rolActual) && !isset($_SESSION["documento"]) && !isset($_SESSION["document"])) {

@@ -151,8 +151,8 @@ async function cargarPagos() {
     const lista = document.getElementById("listaPagos");
     try {
         const resultado = await solicitarApiPagos("GET");
-        const rolUsuario = (resultado.rol || localStorage.getItem("rol") || "asociado").toLowerCase();
-        esAdministrador = rolUsuario === "admin";
+        const rolUsuario = (resultado.rol || localStorage.getItem("rol") || "asociado").toLowerCase().trim();
+        esAdministrador = rolUsuario === "admin" || rolUsuario === "administrador";
 
         configurarVistaPagos();
         pagos = resultado.pagos || [];
@@ -236,8 +236,8 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
-    const rol = (localStorage.getItem("rol") || "asociado").toLowerCase();
-    esAdministrador = rol === "admin";
+    const rol = (localStorage.getItem("rol") || "asociado").toLowerCase().trim();
+    esAdministrador = rol === "admin" || rol === "administrador";
     configurarVistaPagos();
     cargarPagos();
 

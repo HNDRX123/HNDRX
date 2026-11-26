@@ -1,3 +1,3 @@
 <?php
-header("Location: VISTA/Login.html");
+header("Location: vista/Login.html");
 exit;

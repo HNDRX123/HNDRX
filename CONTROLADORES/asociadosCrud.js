@@ -43,8 +43,8 @@ async function cargarAsociados() {
     const lista = document.getElementById("listaAsociados");
     try {
         const resultado = await solicitarApiAsociados("GET");
-        const rolUsuario = (resultado.rol || localStorage.getItem('rol') || 'asociado').toLowerCase();
-        esAdministrador = (rolUsuario === 'admin');
+        const rolUsuario = (resultado.rol || localStorage.getItem('rol') || 'asociado').toLowerCase().trim();
+        esAdministrador = (rolUsuario === 'admin' || rolUsuario === 'administrador');
 
         configurarVistaAsociados();
         asociados = resultado.asociados || [];
@@ -233,8 +233,8 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
-    const rol = (localStorage.getItem('rol') || 'asociado').toLowerCase();
-    esAdministrador = (rol === 'admin');
+    const rol = (localStorage.getItem('rol') || 'asociado').toLowerCase().trim();
+    esAdministrador = (rol === 'admin' || rol === 'administrador');
     configurarVistaAsociados();
     cargarAsociados();
 
