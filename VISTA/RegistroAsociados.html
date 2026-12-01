@@ -29,11 +29,19 @@
             font-size: 2.75rem;
             color: var(--primary-mr);
         }
-        .text-primary, a {
+        .text-primary, a:not(.btn) {
             color: var(--primary-mr) !important;
         }
-        a:hover {
+        a:not(.btn):hover {
             color: var(--primary-hover-mr) !important;
+        }
+        .header-mr .btn-outline-light {
+            color: #ffffff !important;
+            border-color: #ffffff !important;
+        }
+        .header-mr .btn-outline-light:hover {
+            color: var(--primary-mr) !important;
+            background-color: #ffffff !important;
         }
         .btn-primary {
             background-color: var(--primary-mr) !important;
@@ -85,6 +93,9 @@
                             </div>
                         </div>
                         <div class="d-flex gap-2">
+                            <a href="miPerfil.html" id="btnMiPerfil" class="btn btn-outline-success btn-sm shadow-sm">
+                                <i class="bi bi-person-gear me-1"></i> Mi Perfil Completo
+                            </a>
                             <button type="button" class="btn btn-outline-secondary btn-sm shadow-sm" onclick="cargarAsociados()">
                                 <i class="bi bi-arrow-clockwise me-1"></i> Actualizar
                             </button>
@@ -297,49 +308,78 @@
 
                                     <div class="row g-3">
                                         <div class="col-md-4">
-                                            <label for="editDocAsociado" class="form-label fw-semibold">Documento</label>
-                                            <input type="text" class="form-control" id="editDocAsociado" readonly disabled>
+                                            <label for="editDocAsociado" class="form-label fw-semibold">Documento <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="editDocAsociado" inputmode="numeric" pattern="[0-9]+" maxlength="15" required>
                                         </div>
                                         <div class="col-md-4">
                                             <label for="editNombres" class="form-label fw-semibold">Nombres <span class="text-danger">*</span></label>
-                                            <input type="text" class="form-control" id="editNombres" required>
+                                            <input type="text" class="form-control" id="editNombres" maxlength="50" required>
                                         </div>
                                         <div class="col-md-4">
                                             <label for="editApellidos" class="form-label fw-semibold">Apellidos <span class="text-danger">*</span></label>
-                                            <input type="text" class="form-control" id="editApellidos" required>
+                                            <input type="text" class="form-control" id="editApellidos" maxlength="50" required>
                                         </div>
 
-                                        <div class="col-md-6">
-                                            <label for="editEmail" class="form-label fw-semibold">Correo Electrónico <span class="text-danger">*</span></label>
-                                            <input type="email" class="form-control" id="editEmail" required>
+                                        <div class="col-md-4">
+                                            <label for="editFechaNacimiento" class="form-label fw-semibold">Fecha de Nacimiento <span class="text-danger">*</span></label>
+                                            <input type="date" class="form-control" id="editFechaNacimiento" required>
                                         </div>
-                                        <div class="col-md-6">
-                                            <label for="editTelefono" class="form-label fw-semibold">Teléfono Celular</label>
-                                            <input type="tel" class="form-control" id="editTelefono">
-                                        </div>
-
-                                        <div class="col-md-6">
-                                            <label for="editCiudad" class="form-label fw-semibold">Ciudad</label>
-                                            <select class="form-select" id="editCiudad">
-                                                <option value="Sogamoso">Sogamoso</option>
-                                                <option value="Duitama">Duitama</option>
-                                                <option value="Tunja">Tunja</option>
-                                                <option value="Paipa">Paipa</option>
-                                                <option value="Nobsa">Nobsa</option>
-                                                <option value="Tibasosa">Tibasosa</option>
+                                        <div class="col-md-4">
+                                            <label for="editGenero" class="form-label fw-semibold">Género <span class="text-danger">*</span></label>
+                                            <select class="form-select" id="editGenero" required>
+                                                <option value="Masculino">Masculino</option>
+                                                <option value="Femenino">Femenino</option>
+                                                <option value="Otro">Otro</option>
                                             </select>
                                         </div>
-                                        <div class="col-md-6">
-                                            <label for="editDireccion" class="form-label fw-semibold">Dirección</label>
-                                            <input type="text" class="form-control" id="editDireccion">
-                                        </div>
-
-                                        <div class="col-md-6">
+                                        <div class="col-md-4" id="grupoEditRol">
                                             <label for="editRol" class="form-label fw-semibold">Rol <span class="text-danger">*</span></label>
                                             <select class="form-select" id="editRol" required>
                                                 <option value="asociado">Asociado</option>
                                                 <option value="admin">Administrador</option>
                                             </select>
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <label for="editEmail" class="form-label fw-semibold">Correo Electrónico <span class="text-danger">*</span></label>
+                                            <input type="email" class="form-control" id="editEmail" maxlength="100" required>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="editTelefono" class="form-label fw-semibold">Teléfono Celular</label>
+                                            <input type="tel" class="form-control" id="editTelefono" maxlength="20">
+                                        </div>
+
+                                        <div class="col-md-5">
+                                            <label for="editCiudad" class="form-label fw-semibold">Ciudad</label>
+                                            <input type="text" class="form-control" id="editCiudad" list="listaCiudadesEdit" maxlength="50">
+                                            <datalist id="listaCiudadesEdit">
+                                                <option value="Sogamoso">
+                                                <option value="Duitama">
+                                                <option value="Tunja">
+                                                <option value="Paipa">
+                                                <option value="Nobsa">
+                                                <option value="Tibasosa">
+                                            </datalist>
+                                        </div>
+                                        <div class="col-md-7">
+                                            <label for="editDireccion" class="form-label fw-semibold">Dirección</label>
+                                            <input type="text" class="form-control" id="editDireccion" maxlength="100">
+                                        </div>
+
+                                        <div class="col-12 mt-3 pt-2 border-top">
+                                            <h6 class="fw-semibold text-muted mb-2"><i class="bi bi-key me-1"></i>Cambiar Contraseña (Opcional)</h6>
+                                        </div>
+                                        <div class="col-md-4 d-none" id="grupoEditPasswordActual">
+                                            <label for="editPasswordActual" class="form-label fw-semibold">Contraseña Actual</label>
+                                            <input type="password" class="form-control" id="editPasswordActual" placeholder="Requerida para cambiar clave">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="editNuevaPassword" class="form-label fw-semibold">Nueva Contraseña</label>
+                                            <input type="password" class="form-control" id="editNuevaPassword" minlength="8" placeholder="Mínimo 8 caracteres">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="editConfirmarPassword" class="form-label fw-semibold">Confirmar Contraseña</label>
+                                            <input type="password" class="form-control" id="editConfirmarPassword" minlength="8" placeholder="Repita la contraseña">
                                         </div>
                                     </div>
                                 </div>
@@ -360,6 +400,6 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../controladores/asociadosCrud.js"></script>
+    <script src="../controladores/asociadosCrud.js?v=2"></script>
 </body>
 </html>

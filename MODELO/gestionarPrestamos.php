@@ -3,6 +3,7 @@
 session_start();
 header("Content-Type: application/json; charset=utf-8");
 require_once __DIR__ . '/../config/conexion.php';
+require_once __DIR__ . '/authSesion.php';
 
 function responderJson(int $status, array $payload): never {
     http_response_code($status);
@@ -30,25 +31,12 @@ function obtenerIdAsociadoPorDocumento(PDO $conexion, string $documento): int {
 }
 
 try {
+    $sesion = requerirSesionAutenticada("Inicia sesión para consultar o gestionar préstamos.");
+    $rolActual = $sesion['rol'];
+    $docSesion = $sesion['documento'];
+
     $conexion = (new conexion())->conectar();
     asegurarColumnaEstado($conexion);
-
-    $rolActual = strtolower(trim((string)($_SESSION["rol"] ?? '')));
-    if (empty($rolActual) && isset($_SERVER['HTTP_X_USER_ROLE'])) {
-        $rolActual = strtolower(trim((string)$_SERVER['HTTP_X_USER_ROLE']));
-    }
-    if ($rolActual === 'administrador') {
-        $rolActual = 'admin';
-    }
-
-    $docSesion = $_SESSION["documento"] ?? ($_SESSION["document"] ?? null);
-    if (empty($docSesion) && isset($_SERVER['HTTP_X_USER_DOCUMENT'])) {
-        $docSesion = trim($_SERVER['HTTP_X_USER_DOCUMENT']);
-    }
-
-    if (empty($rolActual) && empty($docSesion)) {
-        throw new Exception("Inicia sesión para consultar o gestionar préstamos.", 401);
-    }
 
     $metodo = strtoupper($_SERVER["REQUEST_METHOD"] ?? 'GET');
     $raw = file_get_contents("php://input");

@@ -2,6 +2,7 @@
 
 session_start();
 header("Content-Type: application/json; charset=utf-8");
+require_once __DIR__ . "/authSesion.php";
 
 function responderJson(int $status, array $payload): never {
     http_response_code($status);
@@ -58,45 +59,76 @@ function validarId(mixed $id): int {
 }
 
 try {
-    $rolActual = strtolower(trim((string)($_SESSION["rol"] ?? '')));
-    if (empty($rolActual) && isset($_SERVER['HTTP_X_USER_ROLE'])) {
-        $rolActual = strtolower(trim((string)$_SERVER['HTTP_X_USER_ROLE']));
-    }
-    if ($rolActual === 'administrador') {
-        $rolActual = 'admin';
-    }
-
-    if (empty($rolActual) && !isset($_SESSION["documento"]) && !isset($_SESSION["document"])) {
-        throw new Exception("Inicia sesión para consultar o gestionar las actividades.", 401);
-    }
+    $sesion = requerirSesionAutenticada("Inicia sesión para consultar o gestionar las actividades.");
+    $rolActual = $sesion['rol'];
+    $docSesion = $sesion['documento'];
 
     $metodo = strtoupper($_SERVER["REQUEST_METHOD"] ?? 'GET');
     if (!in_array($metodo, ["GET", "POST", "PUT", "DELETE"], true)) {
         throw new Exception("Método HTTP no permitido.", 405);
     }
 
-    if ($metodo !== "GET" && $rolActual !== "admin") {
-        throw new Exception("No tienes permisos para realizar esta acción.", 403);
-    }
-
     require_once __DIR__ . "/registroActividad.php";
     $actividad = new RegistroActividad();
 
+    $idAsociadoSesion = $sesion['idAsociado'];
+    if (!$idAsociadoSesion && $docSesion !== '') {
+        $idAsociadoSesion = $actividad->obtenerIdAsociadoPorDocumento($docSesion);
+    }
+
+    $datos = ($metodo === "GET") ? [] : leerDatos();
+    $accion = trim((string)($datos["accion"] ?? ''));
+    $esAccionInscripcion = ($metodo === "POST" && in_array($accion, ["inscribir", "cancelar_inscripcion"], true));
+
+    if ($metodo !== "GET" && !$esAccionInscripcion && $rolActual !== "admin") {
+        throw new Exception("No tienes permisos para realizar esta acción.", 403);
+    }
+
     switch ($metodo) {
         case "GET":
+            if (isset($_GET["inscritos"])) {
+                if ($rolActual !== "admin") {
+                    throw new Exception("No tienes permisos para consultar la lista de inscritos.", 403);
+                }
+                $idActividad = validarId($_GET["inscritos"]);
+                responderJson(200, [
+                    "success"   => true,
+                    "inscritos" => $actividad->obtenerInscritos($idActividad)
+                ]);
+            }
+
             responderJson(200, [
                 "success"     => true,
                 "rol"         => $rolActual,
-                "actividades" => $actividad->obtenerActividades()
+                "actividades" => $actividad->obtenerActividades($idAsociadoSesion)
             ]);
 
         case "POST":
-            $datos = validarActividad(leerDatos());
-            $actividad->guardar($datos);
+            if ($accion === "inscribir") {
+                if (!$idAsociadoSesion) {
+                    throw new Exception("No se pudo identificar tu cuenta de asociado. Vuelve a iniciar sesión.", 401);
+                }
+                $idActividad = validarId($datos["idActividad"] ?? null);
+                $actividad->inscribirAsociado($idActividad, $idAsociadoSesion);
+                responderJson(201, ["success" => true, "message" => "Te has inscrito exitosamente en la actividad."]);
+            }
+
+            if ($accion === "cancelar_inscripcion") {
+                if (!$idAsociadoSesion) {
+                    throw new Exception("No se pudo identificar tu cuenta de asociado. Vuelve a iniciar sesión.", 401);
+                }
+                $idActividad = validarId($datos["idActividad"] ?? null);
+                if (!$actividad->cancelarInscripcion($idActividad, $idAsociadoSesion)) {
+                    throw new Exception("No tenías una inscripción activa en esta actividad.", 404);
+                }
+                responderJson(200, ["success" => true, "message" => "Tu inscripción en la actividad ha sido cancelada."]);
+            }
+
+            $datosValidados = validarActividad($datos);
+            $actividad->guardar($datosValidados);
             responderJson(201, ["success" => true, "message" => "Actividad creada exitosamente."]);
 
         case "PUT":
-            $datos = leerDatos();
             $datos["idActividad"] = validarId($datos["idActividad"] ?? null);
             $datosFinal = array_merge($datos, validarActividad($datos));
 
@@ -106,7 +138,6 @@ try {
             responderJson(200, ["success" => true, "message" => "Actividad actualizada correctamente."]);
 
         case "DELETE":
-            $datos = leerDatos();
             $id = $datos["idActividad"] ?? ($_GET["idActividad"] ?? null);
             $idActividad = validarId($id);
 

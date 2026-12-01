@@ -146,12 +146,18 @@
                             <i class="bi bi-person-vcard-fill icono-principal"></i>
                             <h4 class="text-success mt-2">Mi Perfil</h4>
                             <strong>Datos Personales</strong>
-                            <p class="text-muted mt-2">Información de su membresía y estado como socio activo.</p>
+                            <p class="text-muted mt-2">Consulta y actualiza tu información personal, contacto y contraseña.</p>
                             <div id="datosPerfilAsociado" class="mt-2 p-2 bg-light rounded border text-break">
+                                <small class="text-muted d-block" id="perfilNombre">Nombre: -</small>
                                 <small class="text-muted d-block" id="perfilDoc">Documento: -</small>
                                 <small class="text-muted d-block" id="perfilEmail">Correo: -</small>
+                                <small class="text-muted d-block" id="perfilTelefono">Teléfono: -</small>
+                                <small class="text-muted d-block" id="perfilCiudad">Ciudad: -</small>
                             </div>
                         </div>
+                        <a href="miPerfil.html" class="btn btn-outline-success btn-sm mt-3 w-100">
+                            <i class="bi bi-person-gear me-1"></i> Editar Mi Perfil
+                        </a>
                     </div>
                 </div>
 
@@ -177,10 +183,10 @@
                             <i class="bi bi-calendar-event-fill icono-principal"></i>
                             <h4 class="text-success mt-2">Actividades</h4>
                             <strong>Eventos del Club</strong>
-                            <p class="text-muted mt-2">Consulta la programación de actividades recreativas y deportivas.</p>
+                            <p class="text-muted mt-2">Consulta las actividades disponibles del club e inscríbete en las que desees participar.</p>
                         </div>
                         <a href="registroActividades.html" class="btn btn-outline-success btn-sm mt-3 w-100">
-                            <i class="bi bi-calendar-check me-1"></i> Ver Actividades
+                            <i class="bi bi-calendar-check me-1"></i> Ver e Inscribirme
                         </a>
                     </div>
                 </div>
@@ -204,6 +210,6 @@
         </section>
     </main>
 
-    <script src="../controladores/dashboard.js?v=3"></script>
+    <script src="../controladores/dashboard.js?v=4"></script>
 </body>
 </html>

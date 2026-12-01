@@ -61,7 +61,7 @@ async function cargarAsociados() {
 
 function configurarVistaAsociados() {
     const thAcciones = document.getElementById("thAccionesAsociados");
-    if (thAcciones) thAcciones.style.display = esAdministrador ? "" : "none";
+    if (thAcciones) thAcciones.style.display = "";
 
     const btnToggle = document.getElementById("btnToggleFormulario");
     if (btnToggle) btnToggle.style.display = esAdministrador ? "" : "none";
@@ -126,10 +126,10 @@ function mostrarAsociados() {
 
         fila.append(celdaDoc, celdaNombre, celdaCiudad, celdaTel, celdaEmail, celdaRol);
 
-        if (esAdministrador) {
-            const acciones = document.createElement("td");
-            acciones.className = "text-nowrap text-center";
+        const acciones = document.createElement("td");
+        acciones.className = "text-nowrap text-center";
 
+        if (esAdministrador) {
             const btnEditar = document.createElement("button");
             btnEditar.type = "button";
             btnEditar.className = "btn btn-sm btn-outline-primary me-2";
@@ -143,25 +143,65 @@ function mostrarAsociados() {
             btnEliminar.addEventListener("click", () => eliminarAsociado(socio));
 
             acciones.append(btnEditar, btnEliminar);
-            fila.append(acciones);
+        } else {
+            const btnEditarPerfil = document.createElement("button");
+            btnEditarPerfil.type = "button";
+            btnEditarPerfil.className = "btn btn-sm btn-outline-success";
+            btnEditarPerfil.innerHTML = '<i class="bi bi-person-gear me-1"></i>Editar Perfil';
+            btnEditarPerfil.addEventListener("click", () => abrirEdicionAsociado(socio));
+            acciones.append(btnEditarPerfil);
         }
 
+        fila.append(acciones);
         lista.append(fila);
     });
 }
 
 function abrirEdicionAsociado(socio) {
-    if (!esAdministrador) return;
+    const docInput = document.getElementById("editDocAsociado");
+    if (docInput) {
+        docInput.value = socio.documento || '';
+        docInput.readOnly = !esAdministrador;
+        docInput.disabled = !esAdministrador;
+    }
 
     document.getElementById("editIdAsociado").value = socio.idAsociado;
-    document.getElementById("editDocAsociado").value = socio.documento || '';
     document.getElementById("editNombres").value = socio.nombres || '';
     document.getElementById("editApellidos").value = socio.apellidos || '';
+    document.getElementById("editFechaNacimiento").value = socio.fechaNacimiento || '';
+    document.getElementById("editGenero").value = socio.genero || 'Otro';
     document.getElementById("editCiudad").value = socio.ciudad || '';
     document.getElementById("editDireccion").value = socio.direccionResidencia || '';
     document.getElementById("editTelefono").value = socio.telefono || '';
     document.getElementById("editEmail").value = socio.email || '';
-    document.getElementById("editRol").value = (socio.rol && socio.rol.toLowerCase() === 'admin') ? 'admin' : 'asociado';
+
+    const grupoRol = document.getElementById("grupoEditRol");
+    const rolSelect = document.getElementById("editRol");
+    if (rolSelect) {
+        rolSelect.value = (socio.rol && socio.rol.toLowerCase() === 'admin') ? 'admin' : 'asociado';
+        rolSelect.disabled = !esAdministrador;
+    }
+    if (grupoRol) {
+        grupoRol.classList.toggle("d-none", !esAdministrador);
+    }
+
+    const grupoPwdActual = document.getElementById("grupoEditPasswordActual");
+    if (grupoPwdActual) {
+        grupoPwdActual.classList.toggle("d-none", esAdministrador);
+    }
+    const pwdActualInput = document.getElementById("editPasswordActual");
+    const nuevaPwdInput = document.getElementById("editNuevaPassword");
+    const confPwdInput = document.getElementById("editConfirmarPassword");
+    if (pwdActualInput) pwdActualInput.value = '';
+    if (nuevaPwdInput) nuevaPwdInput.value = '';
+    if (confPwdInput) confPwdInput.value = '';
+
+    const tituloModal = document.getElementById("modalEditarAsociadoLabel");
+    if (tituloModal) {
+        tituloModal.innerHTML = esAdministrador
+            ? '<i class="bi bi-pencil-square me-2"></i>Editar Asociado'
+            : '<i class="bi bi-person-gear me-2"></i>Editar Mi Perfil';
+    }
 
     const modalEl = document.getElementById("modalEditarAsociado");
     if (!modalEditarAsociadoInstance && window.bootstrap && modalEl) {
@@ -174,33 +214,82 @@ async function guardarEdicionAsociado(e) {
     e.preventDefault();
 
     const idAsociado = document.getElementById("editIdAsociado").value;
+    const documento = document.getElementById("editDocAsociado").value.trim();
     const nombres = document.getElementById("editNombres").value.trim();
     const apellidos = document.getElementById("editApellidos").value.trim();
+    const fechaNacimiento = document.getElementById("editFechaNacimiento").value;
+    const genero = document.getElementById("editGenero").value;
     const ciudad = document.getElementById("editCiudad").value.trim();
     const direccion = document.getElementById("editDireccion").value.trim();
     const telefono = document.getElementById("editTelefono").value.trim();
     const email = document.getElementById("editEmail").value.trim();
     const rol = document.getElementById("editRol").value;
+    const passwordActual = document.getElementById("editPasswordActual")?.value || '';
+    const nuevaPassword = document.getElementById("editNuevaPassword")?.value || '';
+    const confirmarPassword = document.getElementById("editConfirmarPassword")?.value || '';
 
-    if (!idAsociado || !nombres || !apellidos || !email) {
-        alert("Nombres, apellidos y correo electrónico son obligatorios.");
+    if (!idAsociado || !nombres || !apellidos || !email || !fechaNacimiento) {
+        alert("Nombres, apellidos, fecha de nacimiento y correo electrónico son obligatorios.");
         return;
     }
 
+    if (!esAdministrador && (!ciudad || !direccion || !telefono)) {
+        alert("Completa ciudad, dirección y teléfono para guardar tu perfil.");
+        return;
+    }
+
+    if (nuevaPassword !== '') {
+        if (nuevaPassword.length < 8) {
+            alert("La nueva contraseña debe tener al menos 8 caracteres.");
+            return;
+        }
+        if (nuevaPassword !== confirmarPassword) {
+            alert("Las contraseñas nuevas no coinciden.");
+            return;
+        }
+        if (!esAdministrador && !passwordActual) {
+            alert("Ingresa tu contraseña actual para confirmar el cambio.");
+            return;
+        }
+    }
+
+    const payload = {
+        idAsociado: parseInt(idAsociado, 10),
+        nombres,
+        apellidos,
+        fechaNacimiento,
+        genero,
+        ciudad,
+        direccionResidencia: direccion,
+        telefono,
+        email
+    };
+
+    if (esAdministrador) {
+        payload.documento = documento;
+        payload.rol = rol;
+    }
+
+    if (nuevaPassword !== '') {
+        payload.nuevaPassword = nuevaPassword;
+        payload.confirmarPassword = confirmarPassword;
+        if (!esAdministrador) {
+            payload.passwordActual = passwordActual;
+        }
+    }
+
     try {
-        await solicitarApiAsociados("PUT", {
-            idAsociado: parseInt(idAsociado, 10),
-            nombres,
-            apellidos,
-            ciudad,
-            direccionResidencia: direccion,
-            telefono,
-            email,
-            rol
-        });
+        const res = await solicitarApiAsociados("PUT", payload);
+
+        if (res.perfil && (!esAdministrador || String(res.perfil.documento) === localStorage.getItem("documento"))) {
+            const nombreCompleto = `${res.perfil.nombres || ''} ${res.perfil.apellidos || ''}`.trim();
+            if (nombreCompleto) localStorage.setItem("nombre", nombreCompleto);
+            if (res.perfil.email) localStorage.setItem("email", res.perfil.email);
+            if (res.perfil.documento) localStorage.setItem("documento", String(res.perfil.documento));
+        }
 
         if (modalEditarAsociadoInstance) modalEditarAsociadoInstance.hide();
-        alert("Asociado actualizado exitosamente.");
+        alert(res.message || "Asociado actualizado exitosamente.");
         cargarAsociados();
     } catch (error) {
         alert("Error al actualizar el asociado: " + error.message);

@@ -66,6 +66,7 @@ try {
         throw new Exception("El correo electrónico no tiene un formato válido.", 400);
     }
 
+    $datos['rol'] = 'asociado';
     $asociado = new asociado($datos);
     if (!$asociado->guardar()) {
         responderJson(500, ["success" => false, "message" => "Error al guardar el asociado."]);
